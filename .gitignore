@@ -1,0 +1,25 @@
+# everything a film project makes while it is built: never part of the kit
+__pycache__/
+*.pyc
+data.js
+words.json
+events.json
+mix.wav
+mix_raw.f32
+sprechtext.md
+*.mp4
+**/out/
+**/sheets/
+**/assets/fotos/
+**/assets/clips/
+**/assets/dicht/
+**/assets/kulisse/
+**/assets/korn/
+**/assets/papier.jpg
+**/assets/tinte.png
+**/ton/_wav/
+# the user's own material and recordings stay on their computer
+**/material/*
+!**/material/README.txt
+**/ton/*
+!**/ton/README.txt

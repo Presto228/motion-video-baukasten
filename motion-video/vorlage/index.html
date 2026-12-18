@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Motion-Video</title>
+<style>
+  /* Fonts (SIL OFL, assets/fonts): Barlow Condensed (BC) for big words and signs, Barlow (BA) for small text,
+     Courier Prime (CP) for what is typed into forms, Doto (DOT) for a dot-matrix display. Swap them per film.
+     Barlow and Courier Prime have no Cyrillic: Russian / Ukrainian letters come from Fira Sans Condensed, Fira Sans
+     and IBM Plex Mono (unicode-range below), else the browser would set them in a serif fallback. */
+  @font-face { font-family:'BC'; src:url('assets/fonts/BarlowCondensed-ExtraBold.ttf'); font-weight:800; }
+  @font-face { font-family:'BC'; src:url('assets/fonts/BarlowCondensed-SemiBold.ttf'); font-weight:600; }
+  @font-face { font-family:'BC'; src:url('assets/fonts/BarlowCondensed-Medium.ttf'); font-weight:500; }
+  @font-face { font-family:'BA'; src:url('assets/fonts/Barlow-Medium.ttf'); font-weight:500; }
+  @font-face { font-family:'BA'; src:url('assets/fonts/Barlow-SemiBold.ttf'); font-weight:600; }
+  @font-face { font-family:'BA'; src:url('assets/fonts/Barlow-Bold.ttf'); font-weight:700; }
+  @font-face { font-family:'CP'; src:url('assets/fonts/CourierPrime-Bold.ttf'); font-weight:700; }
+  @font-face { font-family:'CP'; src:url('assets/fonts/CourierPrime-Regular.ttf'); font-weight:400; }
+  @font-face { font-family:'DOT'; src:url('assets/fonts/Doto.ttf'); font-weight:100 900; }
+  @font-face { font-family:'BC'; src:url('assets/fonts/FiraSansCondensed-ExtraBold.ttf'); font-weight:800; unicode-range:U+0400-04FF, U+2116; }
+  @font-face { font-family:'BC'; src:url('assets/fonts/FiraSansCondensed-SemiBold.ttf'); font-weight:600; unicode-range:U+0400-04FF, U+2116; }
+  @font-face { font-family:'BC'; src:url('assets/fonts/FiraSansCondensed-Medium.ttf'); font-weight:500; unicode-range:U+0400-04FF, U+2116; }
+  @font-face { font-family:'BA'; src:url('assets/fonts/FiraSans-Medium.ttf'); font-weight:500; unicode-range:U+0400-04FF, U+2116; }
+  @font-face { font-family:'BA'; src:url('assets/fonts/FiraSans-SemiBold.ttf'); font-weight:600; unicode-range:U+0400-04FF, U+2116; }
+  @font-face { font-family:'BA'; src:url('assets/fonts/FiraSans-Bold.ttf'); font-weight:700; unicode-range:U+0400-04FF, U+2116; }
+  @font-face { font-family:'CP'; src:url('assets/fonts/IBMPlexMono-Bold.ttf'); font-weight:700; unicode-range:U+0400-04FF, U+2116; }
+  @font-face { font-family:'CP'; src:url('assets/fonts/IBMPlexMono-Regular.ttf'); font-weight:400; unicode-range:U+0400-04FF, U+2116; }
+  /* The palette of the film: pick it from the material (a colour of the place, of its signs, of its logo). */
+  :root { --paper:#FBF8F1; --ink:#1B2235; --green:#1E6B47; --green2:#2E8A5E; --red:#C8202B; --blue:#23408E;
+          --amber:#FFB000; --marker:rgba(247,222,72,0.78); --mute:#6B6F7B;
+          --tinte:#1B2235; --label:rgba(27,34,53,.58); --linie:rgba(27,34,53,.55); }
+  /* A panel without its own background is transparent: the living background (kulisse.js) shows through. On it the
+     free text is light: .nacht switches the colour tokens, and every paper object switches them back, so a word
+     written with var(--ink) is light on the footage and dark on a form. --tinte is the ink that never switches
+     (dark signs, dark chips). Stamps and markers multiply on paper, but would vanish on a dark picture: there they
+     are drawn normally, a stamp on its own paper label. */
+  .nacht { --ink:#F4F1EA; --mute:rgba(236,232,222,.78); --green:#5BCB8E; --red:#FF6B5E; --blue:#A9C1FF;
+           --label:rgba(236,232,222,.66); --linie:rgba(236,232,222,.6); --schatten:0 3px 22px rgba(0,0,0,.55), 0 1px 3px rgba(0,0,0,.4);
+           --stamp-blend:normal; --stamp-bg:rgba(251,248,241,.95); --marker-blend:normal; }
+  .blatt, .karte_pk, .papier, .chip:not(.dunkel), .schild.hell, .stempel {
+           --ink:#1B2235; --mute:#6B6F7B; --green:#1E6B47; --red:#C8202B; --blue:#23408E; --label:rgba(27,34,53,.58); --linie:rgba(27,34,53,.55); --schatten:none; }
+  .blatt, .karte_pk, .papier { --stamp-blend:multiply; --stamp-bg:transparent; --marker-blend:multiply; }
+  html, body { margin:0; padding:0; background:#000; }
+  #stage { position:relative; width:1920px; height:1080px; overflow:hidden; background:#0E1116; color:var(--ink);
+           font-family:'BA',sans-serif; -webkit-font-smoothing:antialiased; }
+  .world { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  .abs { position:absolute; transform-origin:50% 50%; }
+  .full { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; }
+  .paper { background:url('assets/papier.jpg') 0 0 / 1600px 1000px; }
+  /* big words: split-flap, every word flips down on its own hinge */
+  .wort { position:absolute; white-space:nowrap; font-family:'BC',sans-serif; font-weight:800; line-height:0.95; letter-spacing:-0.005em; text-transform:uppercase; perspective:900px; }
+  .wort span { display:inline-block; transform-origin:50% 0%; backface-visibility:hidden; }
+  .klein { position:absolute; white-space:nowrap; font-family:'BA',sans-serif; font-weight:600; }
+  .wort, .klein { text-shadow:var(--schatten, none); }
+  /* sign */
+  .schild { position:absolute; box-sizing:border-box; white-space:nowrap; background:var(--tinte); color:#fff; border-radius:10px; padding:0.34em 0.7em 0.38em 0.95em;
+            font-family:'BC',sans-serif; font-weight:600; letter-spacing:0.01em; line-height:1.05; box-shadow:0 14px 26px -14px rgba(0,0,0,.8), inset 0 0 0 2px rgba(255,255,255,.16); }
+  .schild::before { content:''; position:absolute; left:0.32em; top:0.3em; bottom:0.3em; width:0.14em; border-radius:0.07em; background:var(--green2); }
+  .schild small { display:block; font-family:'BA',sans-serif; font-weight:500; font-size:0.5em; letter-spacing:0.03em; opacity:0.8; margin-top:0.18em; }
+  .schild.gruen { background:#1E6B47; } .schild.gruen::before { background:#9BD3B4; }
+  .schild.hell { background:var(--paper); color:var(--ink); } .schild.hell::before { background:var(--green); }
+  /* stamp */
+  .stempel { position:absolute; white-space:nowrap; font-family:'BC',sans-serif; font-weight:800; text-transform:uppercase; letter-spacing:0.04em; line-height:1;
+             padding:0.16em 0.34em 0.2em; border:0.085em solid currentColor; border-radius:0.12em; outline:0.035em solid currentColor; outline-offset:-0.2em;
+             -webkit-mask-image:url('assets/tinte.png'); -webkit-mask-size:640px 320px; mix-blend-mode:var(--stamp-blend, multiply); background-color:var(--stamp-bg, transparent); }
+  .stempel.hell { mix-blend-mode:normal; background-color:transparent; }
+  /* paper sheet and form */
+  .blatt { position:absolute; box-sizing:border-box; background:url('assets/papier.jpg') 0 0 / 1600px 1000px; border-radius:6px;
+           box-shadow:0 40px 60px -34px rgba(20,22,30,.55), 0 2px 6px rgba(20,22,30,.12); }
+  .feld { position:absolute; box-sizing:border-box; }
+  .feld .l { font-family:'BC',sans-serif; font-weight:600; font-size:24px; letter-spacing:0.09em; text-transform:uppercase; color:var(--label); }
+  .feld .v { font-family:'CP',monospace; font-weight:700; color:var(--blue); white-space:nowrap; border-bottom:2px solid var(--linie); padding:2px 4px 6px; min-height:1.15em; text-shadow:var(--schatten, none); }
+  .feld .v.box { border-bottom:0; display:flex; gap:8px; }
+  .feld .v.box i { font-style:normal; display:inline-block; width:0.86em; text-align:center; border:2px solid var(--linie); border-top:0; padding-top:2px; }
+  .kopf { position:absolute; font-family:'BC',sans-serif; font-weight:800; letter-spacing:0.06em; text-transform:uppercase; color:var(--ink); }
+  .haken { position:absolute; width:46px; height:46px; box-sizing:border-box; border:3px solid var(--ink); border-radius:4px; }
+  .marker { position:absolute; background:var(--marker); transform-origin:0% 50%; mix-blend-mode:var(--marker-blend, multiply); border-radius:3px 8px 4px 9px; }
+  /* pictures */
+  .bild { position:absolute; overflow:hidden; background:#222; }
+  .bild img { position:absolute; display:block; left:0; top:0; transform-origin:0 0; }
+  .rahmen { position:absolute; box-sizing:border-box; border:14px solid var(--paper); border-radius:4px; box-shadow:inset 0 0 0 3px rgba(0,0,0,.12); pointer-events:none; }
+  .karte_pk { position:absolute; box-sizing:border-box; background:#F6F0E2; padding:18px 18px 64px; box-shadow:0 40px 60px -30px rgba(20,22,30,.6); }
+  .karte_pk .cap { position:absolute; left:22px; right:22px; bottom:16px; font-family:'CP',monospace; font-size:26px; color:#3B3B3B; white-space:nowrap; overflow:hidden; }
+  .chip { position:absolute; white-space:nowrap; font-family:'BC',sans-serif; font-weight:600; background:var(--paper); color:var(--ink); border-radius:8px; padding:0.18em 0.55em 0.22em; box-shadow:0 10px 18px -10px rgba(20,22,30,.55); }
+  .chip.dunkel { background:var(--tinte); color:#fff; box-shadow:0 10px 18px -10px rgba(0,0,0,.7), inset 0 0 0 2px rgba(255,255,255,.14); }
+  /* the film look (kulisse.js): living background under the world, vignette and grain over everything */
+  #kulisse { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; background:#0E1116; }
+  #kulisse .cam { position:absolute; left:0; top:0; width:1920px; height:1080px; transform-origin:0 0; }
+  #kulisse img { position:absolute; left:0; top:0; display:none; transform-origin:0 0; }
+  #kulisse .grade { position:absolute; inset:0; background:#0C1018; }
+  #vignette { position:absolute; inset:0; z-index:88; pointer-events:none; background:radial-gradient(ellipse 75% 70% at 50% 48%, rgba(0,0,0,0) 55%, rgba(0,0,0,.42) 100%); }
+  #korn { position:absolute; inset:0; z-index:95; pointer-events:none; mix-blend-mode:overlay; opacity:.075; background-size:1280px 720px; }
+  svg { overflow:visible; }
+  #dbg { position:absolute; right:8px; bottom:8px; z-index:100; font:16px Consolas,monospace; background:rgba(0,0,0,.7); color:#fff; padding:4px 8px; display:none; }
+</style>
+</head>
+<body>
+<div id="stage"><div id="dbg"></div></div>
+<script src="data.js"></script>
+<script src="assets/dicht/dicht.js"></script>
+<script src="engine.js"></script>
+<script src="bausteine.js"></script>
+<script src="kulisse.js"></script>
+<script src="szenen.js"></script>
+<script>
+  // ?t=12.5 shows a frame; ?debug shows time and missing cues
+  (async () => {
+    // every declared face, not only the ones in use: a face first needed by a scene would otherwise still be loading
+    // while fitCamera measures, and text measured in the fallback font has another width on screen
+    await Promise.all([...document.fonts].map((f) => f.load()));
+    await document.fonts.ready;
+    window.buildScenes();
+    await Promise.all([...document.images].map((i) => i.decode().catch(() => {})));
+    await document.fonts.ready;
+    window.FONTS_MISSING = [...document.fonts].filter((f) => f.status !== 'loaded').map((f) => f.family + ' ' + f.weight);
+    if (window.FONTS_MISSING.length) window.MISSING_CUES.push('fonts not loaded: ' + window.FONTS_MISSING.join(', '));
+    // a family with no face at all (an @font-face rule the browser dropped as invalid) is not in document.fonts and
+    // would never show up above: the text silently falls back to another font. Every family the CSS uses must exist.
+    const have = new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')));
+    for (const fam of ['BC', 'BA', 'CP']) if (!have.has(fam)) window.MISSING_CUES.push(`font family ${fam}: no face loaded (check the @font-face rules)`);
+    window.M.fitCamera();
+    const q = new URLSearchParams(location.search);
+    window.seek(parseFloat(q.get('t') || '0'));
+    if (q.has('debug')) { const d = document.getElementById('dbg'); d.style.display = 'block'; d.textContent = (q.get('t') || 0) + 's  ' + window.MISSING_CUES.join(' | '); }
+    window.READY = true;
+  })();
+</script>
+</body>
+</html>
